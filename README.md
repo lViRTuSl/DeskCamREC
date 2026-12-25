@@ -14,6 +14,7 @@ kısayoluyla (varsayılan `Ctrl+R` / `Ctrl+T`) istenildiği an durdurulabilir.
 |---|---|
 | `deskcamrec.py` | Ana program (tek dosya) |
 | `derle.bat` | Windows'ta tek dosyalık `.exe` üretmek için derleme betiği (PyInstaller) |
+| `SURUM` | Sürüm numarası; `main` dalında artırılınca GitHub EXE'yi derleyip kendiliğinden yayınlar |
 | `OKUBENI.md` | Kurulum, ayarlar ve teknik detaylar |
 
 ## Hızlı başlangıç

@@ -1,0 +1,103 @@
+name: EXE derle ve yayınla
+# Program her değiştiğinde EXE'yi GitHub'da derler ve açılıp açılmadığını dener.
+# main dalında SURUM dosyasındaki numara yeniyse sürümü kendiliğinden yayınlar;
+# tanıtım sitesindeki indirme düğmesi her zaman en son yayınlanan sürümü gösterir.
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['deskcamrec.py', 'derle.bat', 'hooks/**', 'SURUM', '.github/workflows/derle.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: derle-${{ github.ref }}
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+
+      - name: Derle (derle.bat)
+        shell: cmd
+        run: |
+          call derle.bat < nul
+          if not exist dist\DeskCamREC.exe exit /b 1
+          exit /b 0
+
+      - name: EXE'nin içinde ffmpeg var mı
+        shell: pwsh
+        run: |
+          $l = python -m PyInstaller.utils.cliutils.archive_viewer -l -b dist/DeskCamREC.exe
+          $f = $l | Select-String 'ffmpeg.*\.exe'
+          "Boyut: {0:N1} MB" -f ((Get-Item dist/DeskCamREC.exe).Length / 1MB)
+          if (-not $f) { throw "ffmpeg EXE'ye girmemiş, kayıt yapılamaz" }
+          $f
+
+      - name: EXE açılıyor mu
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          function Pencereler { Get-Process DeskCamREC -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | ForEach-Object MainWindowTitle }
+          function Kapat { Get-Process DeskCamREC -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+          # 1) Kılavuz penceresi: kütüphaneler ve pencere sistemi yükleniyor mu
+          Start-Process dist/DeskCamREC.exe -ArgumentList '--kilavuz'
+          Start-Sleep 25
+          $p = @(Pencereler); "Pencere: $p"
+          if (-not ($p -match 'Kılavuzu')) { throw 'Kılavuz penceresi açılmadı' }
+          Kapat
+          # 2) Asıl program: hata penceresi göstermeden tepside çalışmaya devam ediyor mu
+          Start-Process dist/DeskCamREC.exe
+          Start-Sleep 25
+          $p = @(Pencereler)
+          if ($p -match 'Hata|Eksik') { throw "Program hata gösterdi: $p" }
+          if (-not (Get-Process DeskCamREC -ErrorAction SilentlyContinue)) { throw 'Program kapandı' }
+          'Program çalışıyor'
+          Kapat
+
+      - name: Ekran kaydı gerçekten MP4 üretiyor mu
+        shell: python
+        timeout-minutes: 5
+        run: |
+          import sys, threading, time, types, subprocess
+          from pathlib import Path
+          sys.path.insert(0, '.')
+          import deskcamrec as d
+          a = d.KameraKaydedici()
+          a.icon = types.SimpleNamespace(icon=None, title='', update_menu=lambda: None)
+          a.kayit_modu = 'ekran'
+          a.cikti_klasoru = Path('deneme').resolve(); a.cikti_klasoru.mkdir()
+          a.kayit_aktif = True
+          t = threading.Thread(target=a.kayit_dongusu, daemon=True); t.start()
+          time.sleep(12)
+          a.kayit_aktif = False; time.sleep(5); a.calisiyor = False; t.join(20)
+          time.sleep(5)
+          mp4 = [f for f in a.cikti_klasoru.rglob('*.mp4') if f.stat().st_size > 1000]
+          print([(f.name, f.stat().st_size) for f in a.cikti_klasoru.rglob('*')])
+          assert mp4, 'Kayıt dosyası oluşmadı'
+          r = subprocess.run([d.ffmpeg_yolunu_getir(), '-v', 'error', '-stats', '-i', str(mp4[0]), '-f', 'null', '-'], capture_output=True, text=True)
+          print(r.stderr); assert r.returncode == 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeskCamREC
+          path: dist/DeskCamREC.exe
+
+      - name: Yeni sürümse yayınla
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="v$(tr -d ' \r\n' < SURUM)"
+          if gh release view "$V" >/dev/null 2>&1; then
+            echo "$V zaten yayında; yeni sürüm için SURUM dosyasındaki numarayı artırın."
+            exit 0
+          fi
+          gh release create "$V" dist/DeskCamREC.exe --target "$GITHUB_SHA" --latest \
+            --title "DeskCamREC $V" --notes "Windows için tek dosyalık EXE. İndirip çift tıklayın, kurulum gerekmez."
