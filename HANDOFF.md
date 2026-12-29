@@ -22,7 +22,7 @@ tasarım kararlarının GEREKÇELERİNİ özetler.
 Python betiği (`deskcamrec.py`), PyInstaller ile tek dosyalık `.exe`
 olarak derlenir.
 
-Sahibi: Erdem Demirtas (erdemdemirtas@gmail.com), GitHub: `lViRTuSl`.
+Sahibi: ViRTuS, GitHub: `lViRTuSl`.
 Depo: **https://github.com/lViRTuSl/DeskCamREC** (public, `main` dalı).
 
 ### Kullanıcının kesin tercihleri (ÖNEMLİ — sapılmamalı)
@@ -227,6 +227,7 @@ Belge değişiklikleri iş akışını başlatmaz. EXE'de kod imzası yoktur.
 
 En yeni üstte. Her iş buraya tarihli olarak eklenir.
 
+- **2026-12-30** Sahibinin isteğiyle ad ve e-posta bu belgeden ve `LICENSE`'tan kaldırıldı (telif sahibi: ViRTuS). Kod değişmedi, sürüm çıkmadı. Eski commit'lere dokunulmadı.
 - **2026-12-30** Devir belgesi bugünkü duruma getirildi, `AGENTS.md` eklendi, `CLAUDE.md` belge güncelleme kuralıyla genişletildi. Kod değişmedi, sürüm çıkmadı.
 - **2026-12-25 · 1.0.0** Sahibinin isteğiyle EXE GitHub'da derlenir, denenir ve numara artınca kendiliğinden yayınlanır oldu; tanıtım sitesine eklendi. Program kodu değişmedi.
 - **2026-11-19** Bu devir belgesinin ilk hâli.
