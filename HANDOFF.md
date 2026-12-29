@@ -1,4 +1,13 @@
-# DeskCamREC — Devam Kılavuzu (başka bir yapay zeka asistanı için)
+# DeskCamREC — Devir teslim belgesi (başka bir yapay zekâ ya da geliştirici için)
+
+Son güncelleme: 2026-12-30 · Yayındaki sürüm: **1.0.0** (25 Aralık 2026) · Yapay zekâ kuralları: `AGENTS.md`
+
+## 0) Şu anki durum
+
+- `main` = yayındaki 1.0.0; yayınlanmamış iş yok. `claude/exe-derleme` dalı `main`'e girmiş bitmiş iştir.
+- EXE artık GitHub'da derlenip deneniyor, `SURUM` dosyasındaki numara `main`'de artınca kendiliğinden yayınlanıyor (sahibi 25 Aralık 2026'da istedi).
+- Tanıtım sitesinde (`lvirtusl.github.io`) yer alıyor, indirme düğmesi son sürümü gösteriyor.
+- GitHub'ın Windows makinesinde denendi: EXE açılıyor, kılavuz penceresi geliyor, 12 saniyelik ekran kaydı düzgün MP4 oluyor. **Denenmedi:** kamera, ses, tepsi simgesi, klavye kısayolları (o makinede donanım yok).
 
 Bu belge, bu projeye bir sonraki oturumda/başka bir asistanla kaldığı
 yerden devam edebilmek için yazılmıştır. Kod kendi içinde zaten
@@ -98,7 +107,12 @@ etti. Alınan önlemler (hepsi `derle.bat` + `hooks/hook-cv2.py` içinde):
 1. `cv2` için GUI'siz `opencv-python-headless` kullanılıyor (program
    zaten cv2'nin hiçbir GUI özelliğini kullanmıyor, sadece
    `cv2.VideoCapture(..., cv2.CAP_DSHOW)` ile canlı kamera yakalama).
-2. `ffmpeg`'in kendisi (~70-80 MB) exe'ye GÖMÜLMÜYOR. `ffmpeg_yolunu_getir()`
+2. `ffmpeg`'in kendisi (~70-80 MB) exe'ye GÖMÜLMÜYOR diye tasarlandı.
+   **Güncel gerçek (25 Aralık 2026):** `imageio-ffmpeg` paketinin kendi
+   PyInstaller kancası ffmpeg'i EXE'ye katıyor; yayındaki EXE 113 MB ve
+   ffmpeg içinde. İş akışı bunu özellikle denetliyor (ffmpeg yoksa
+   derleme durur). Yani yayındaki EXE internetsiz de kayıt yapar; aşağıdaki
+   indirme yolu yalnız ffmpeg bulunamazsa çalışır. `ffmpeg_yolunu_getir()`
    fonksiyonu: önce PATH'te ffmpeg var mı bakar, yoksa `imageio_ffmpeg`
    kütüphanesi üzerinden resmi kaynaktan (GitHub Releases, HTTPS)
    **sadece ilk gerçek kayıt denemesinde** indirir ve önbelleğe alır
@@ -122,10 +136,9 @@ etti. Alınan önlemler (hepsi `derle.bat` + `hooks/hook-cv2.py` içinde):
    **Eğer cv2 ile ilgili yeni bir "açılmıyor" hatası gelirse, önce bu
    hook'tan şüphelenin.**
 
-   Son durum: Kullanıcı derlemeyi bu düzeltmeden SONRA henüz test edip
-   geri bildirim vermedi (bu konuşma burada kesildi). **Bir sonraki
-   oturumda ilk soru şu olmalı: "exe artık sorunsuz açılıyor mu, yeni
-   boyutu ne oldu?"**
+   Son durum: Bu düzeltmeden sonra derlenen 1.0.0 EXE'si GitHub'ın Windows
+   makinesinde sorunsuz açıldı (113 MB). Sahibinin kendi bilgisayarındaki
+   sonucu bu belgeye ulaşmadı.
 
    Gerçekçi beklenti (kullanıcıya zaten söylendi): Python çalışma
    zamanı + `tkinter` (ayarlar/kılavuz pencereleri için) + `numpy`/
@@ -155,6 +168,9 @@ doğru kaynak budur, ayrı dosya yazmayın.
 | `hooks/hook-cv2.py` | Özel PyInstaller hook'u (bkz. 3.6) |
 | `README.md` | Kısa tanıtım + hızlı başlangıç |
 | `OKUBENI.md` | Kurulum, ayarlar, teknik detaylar (uzun) |
+| `SURUM` | Sürüm numarası; `main`'de artınca GitHub yeni sürümü yayınlar |
+| `.github/workflows/derle.yml` | EXE'yi derler, dener, yeni numaraysa yayınlar |
+| `AGENTS.md` | Yapay zekâ talimatları (çalışma kuralları, belge güncelleme kuralı) |
 | `CLAUDE.md` | Bu depodaki çalışma kuralı: her değişiklik otomatik push edilir |
 | `LICENSE` | MIT |
 | `.gitignore` | `build/`, `dist/`, `*.spec`, `__pycache__/` vb. |
@@ -168,14 +184,28 @@ Gerekli pip paketlerini kurar, `python -c "import ..."` ile önce
 gerçekten çalıştıklarını doğrular, sonra PyInstaller ile derler.
 Çıktı: `dist\DeskCamREC.exe`.
 
+### GitHub'da derleme ve yayın
+`.github/workflows/derle.yml`, `main` ya da `claude/**` dalında program
+(`deskcamrec.py`, `derle.bat`, `hooks/`, `SURUM`, iş akışı) değişince çalışır:
+aynı `derle.bat` ile derler, ffmpeg içeride mi bakar, EXE'yi iki kez açar,
+kaynaktan 12 saniyelik ekran kaydı yapıp MP4'ü denetler. `main`'de `SURUM`
+içindeki numara daha önce yayınlanmamışsa `vX.Y.Z` sürümünü oluşturur.
+**Yeni sürüm çıkarmak = `SURUM` numarasını artırıp `main`'e göndermek.**
+Programı değiştirip numarayı artırmazsan yalnız derlenir, yayınlanmaz.
+Belge değişiklikleri iş akışını başlatmaz. EXE'de kod imzası yoktur.
+
 ## 6) Bilinen sınırlamalar / açık uçlar
-- İlk gerçek kayıt denemesinde internet gerekir (ffmpeg indirmek için,
-  bkz. 3.6 madde 2) — sonrasında tamamen offline çalışır.
+- Program içindeki kılavuz ve `OKUBENI.md` hâlâ "ffmpeg ilk kayıtta
+  indirilir" diyor; yayındaki EXE için yanlış (ffmpeg EXE'nin içinde).
+  Sahibine söylendi, düzeltmesi istenmedi. Kaynaktan çalıştırmada durum
+  kurulu `imageio-ffmpeg` paketine bağlıdır.
 - Kamera her zaman `KAMERA_INDEX = 0` (tek kameralı kullanıcı için
   yeterli; birden fazla kamera varsa dosyanın başındaki sabitten elle
   değiştirilir — ayarlar penceresinde YOK).
 - Tek ekran desteklenir (`mss.monitors[1]`); çoklu ekran seçimi yok.
-- Son exe derlemesi kullanıcı tarafından henüz doğrulanmadı (bkz. 3.6).
+- Kamera, ses, tepsi simgesi ve kısayollar yayındaki EXE'de denenmedi
+  (bkz. bölüm 0).
+- Program kendini güncellemez; yeni EXE elle indirilir.
 
 ## 7) Git/GitHub durumu
 - Repo: `https://github.com/lViRTuSl/DeskCamREC`, dal: `main`.
@@ -186,3 +216,26 @@ gerçekten çalıştıklarını doğrular, sonra PyInstaller ile derler.
 - **Kural (CLAUDE.md'den):** Bu depoda yapılan HER değişiklik, onay
   beklemeden commit edilip `git push` ile yayınlanır. Anlamlı Türkçe
   commit mesajı yazılır.
+
+## 8) Açık işler ve onaylanmamış fikirler
+- Sahibinden bekleyen istek yok.
+- Kılavuz metnindeki ffmpeg cümlesinin düzeltilmesi (küçük metin işi, program dosyası değişir).
+- EXE'yi küçültme: UPX ya da kamerayı cv2 yerine ffmpeg dshow ile açma. İkincisi riskli, onay verilmedi (bkz. 3.6).
+- Windows hizmeti olarak çalıştırma istendi, görünürlük ilkesi nedeniyle yapılmadı (bkz. 2).
+
+## 9) İş günlüğü
+
+En yeni üstte. Her iş buraya tarihli olarak eklenir.
+
+- **2026-12-30** Devir belgesi bugünkü duruma getirildi, `AGENTS.md` eklendi, `CLAUDE.md` belge güncelleme kuralıyla genişletildi. Kod değişmedi, sürüm çıkmadı.
+- **2026-12-25 · 1.0.0** Sahibinin isteğiyle EXE GitHub'da derlenir, denenir ve numara artınca kendiliğinden yayınlanır oldu; tanıtım sitesine eklendi. Program kodu değişmedi.
+- **2026-11-19** Bu devir belgesinin ilk hâli.
+- **2026-11-12** Proje `Kamera_Ekran_Kayit` adından DeskCamREC'e çevrildi, yeni depoda temiz başlangıç yapıldı. Bundan önce yapılanlar: şeffaf tepsi programı, ayrı süreçte ayarlar penceresi, gerçek zamanlı kare hesabı, WASAPI ses, EXE küçültme, gömülü kılavuz (gerekçeleri bölüm 2 ve 3'te; eski deponun commit geçmişi yok).
+
+## 10) Commit geçmişi
+
+30 Aralık 2026'ya kadar olan bütün commit'ler; sonrası için `git log`.
+
+- 2026-12-25 `ac68d5c` EXE GitHub'da derlenip denensin, yeni sürüm numarasında kendiliğinden yayınlansın
+- 2026-11-19 `23b51d2` HANDOFF.md eklendi: başka bir yapay zeka asistanının projeye devam edebilmesi için kapsamlı devam kılavuzu
+- 2026-11-12 `b09029c` DeskCamREC: proje DeskCamREC olarak yeniden adlandırıldı
